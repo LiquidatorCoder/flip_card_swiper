@@ -8,7 +8,7 @@
   <a href="https://flutter.dev">
     <img src="https://img.shields.io/badge/Platform-Flutter-02569B?logo=flutter" alt="Platform" />
   </a>
-  <a href="https://pub.dartlang.org/packages/flip_card_swiper">
+  <a href="https://pub.dev/packages/flip_card_swiper">
     <img src="https://img.shields.io/pub/v/flip_card_swiper.svg" alt="Pub Package" />
   </a>
   <a href="https://github.com/LiquidatorCoder/flip_card_swiper/actions/workflows/ci.yml">
@@ -33,170 +33,135 @@
 
 ---
 
-| ![3D Edge Demo](https://raw.githubusercontent.com/LiquidatorCoder/flip_card_swiper/main/screenshots/3d.webp) | ![Credit Card Demo](https://raw.githubusercontent.com/LiquidatorCoder/flip_card_swiper/main/screenshots/credit.webp) | ![Minimal Demo](https://raw.githubusercontent.com/LiquidatorCoder/flip_card_swiper/main/screenshots/minimal.webp) |
-| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **3D Edge Flip Effect**                                                                                      | **Credit Card Style**                                                                                                 | **Minimal Style**                                                                                                 |
+| ![A tall travel card flipping over, with a thick edge](https://raw.githubusercontent.com/LiquidatorCoder/flip_card_swiper/main/screenshots/3d.webp) | ![A credit card with rounded corners flipping over](https://raw.githubusercontent.com/LiquidatorCoder/flip_card_swiper/main/screenshots/credit.webp) | ![A flat news card flipping over](https://raw.githubusercontent.com/LiquidatorCoder/flip_card_swiper/main/screenshots/minimal.webp) |
+| --- | --- | --- |
+| **Tall and thick** | **Rounded edge** | **Flat and fast** |
 
 ---
 
 ## Features
 
-- **Flip and swipe:**  
-  Drag up to flip the top card. Motion eases in and out; the second half of the flip stays smooth instead of feeling mushy at the end. After you pass halfway, how long the finish takes depends on how fast you flicked and on **`completionPhaseScale`**. You can also change **`animationDuration`**, **`thresholdValue`** (progress along the drag-past this, releasing can finish the flip even before the halfway point), **`maxDragDistance`**, and optional **`earlyLiftBoost`** / **`rotationStartFraction`** for extra lift at the start of the drag.
-
-- **Gestures that always resolve:**  
-  When you lift your finger, the flip either completes or springs back-you should not get stuck between the two after a partial swipe. One drag flips at most one card, a quick flick flips even before **`thresholdValue`**, and a swipe started while the previous flip is finishing is never dropped. Pulling down rubber-bands toward **`dragDownLimit`**.
-
-- **Haptics:**  
-  Light feedback while cards move. Turn it off with **`enableHaptics: false`**.
-
-- **Accessibility and keyboard:**  
-  Screen readers announce the position ("2 of 5") and can flip with the increase / scroll-up action; cards hidden underneath are not read. Touch the stack and press **↑** to flip from a keyboard. Optional **`semanticsLabel`** / **`semanticsHint`**, and the platform’s **reduce motion** setting (`MediaQuery.disableAnimations`) is respected.
-
-- **Flip from code:**  
-  Pass a **`FlipCardSwiperController`** and call **`flipToNext()`** to flip with the same animation as the keyboard, for example from a timer to auto-play the stack. It skips the flip while a finger is on the stack or a flip is still running, so auto-play never fights the user.
-
-- **Reordering:**  
-  Cards swap order halfway through the flip so you can loop through a list without a hard cut. The next card slides out from behind the deck as the flipped card tucks in, and cards keep their `State` while they are visible-so stateful, themed or image cards just work.
-
-- **Layout:**  
-  Separate scale and offset for the top three cards so you can tune the stack look.
-
-**No extra dependencies or complicated setup-just integrate and start flipping!**
-
----
+- **A real 3D flip.** The card has thickness, follows your corner radius, catches the light as it tilts and shades the card below. The last frame of a flip is the first frame of the next stack, so nothing pops.
+- **Gestures that always resolve.** The card follows the finger, picks up its speed on release, and can be caught mid-air. A quick flick is enough; one drag never flips more than one card.
+- **Back as well as forward.** Set `enableSwipeBack` to bring the previous card back by swiping down, or call `flipToPrevious()`.
+- **Control from code.** A `FlipCardSwiperController` flips, goes back, jumps to a card and tells you where you are.
+- **Your cards stay alive.** Cards keep their `State`, and the next one is built before it is needed, so images are loaded and nothing stutters mid-flip.
+- **Accessible.** Works with screen readers, arrow keys and the system's reduce-motion setting. Only the top card can be read, focused or tapped. Every announcement can be translated.
+- **No dependencies.** Android, iOS, web, macOS, Windows and Linux.
 
 ## Installation
 
-Add this under `dependencies` in `pubspec.yaml`:
-
-```yaml
-dependencies:
-  flip_card_swiper: ^2.2.0
-```
-
-Fetch packages:
-
 ```bash
-flutter pub get
+flutter pub add flip_card_swiper
 ```
 
 ## Usage
 
 ```dart
-import 'package:flutter/material.dart';
 import 'package:flip_card_swiper/flip_card_swiper.dart';
+import 'package:flutter/material.dart';
 
-void main() {
-  runApp(MyApp());
-}
+class Deck extends StatelessWidget {
+  const Deck({super.key});
 
-class MyApp extends StatelessWidget {
-  final List<Map<String, dynamic>> cards = [
-    {'color': Colors.blue, 'text': 'Card 1'},
-    {'color': Colors.red, 'text': 'Card 2'},
-    {'color': Colors.green, 'text': 'Card 3'},
-  ];
+  static const cards = [Colors.blue, Colors.red, Colors.green, Colors.orange];
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: FlipCardSwiper(
-            cardData: cards,
-            onCardChange: (newIndex) {
-              // Runs when the top card changes after a flip.
-            },
-            // completionPhaseScale: 1.35,  // optional: longer second half
-            // animationDuration: const Duration(milliseconds: 600),  // default
-            cardBuilder: (context, index, visibleIndex) {
-              final card = cards[index];
-              // Use the data index (or another stable id) as the key so state
-              // survives when cards move in the stack-not only visibleIndex.
-              return Container(
-                key: ValueKey(index),
-                width: 300,
-                height: 200,
-                decoration: BoxDecoration(
-                  color: card['color'],
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  card['text'],
-                  style: const TextStyle(fontSize: 24, color: Colors.white),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}```
-
-### Flip from code (auto-play)
-
-Give the swiper a `FlipCardSwiperController` and call `flipToNext()`. It uses the same animation as the keyboard and screen-reader flips and calls `onCardChange`. It does nothing, and returns `false`, while a pointer is down on the stack, while a flip or spring-back is still running, when only one card is left, or when no swiper is attached, so a timer can call it blindly and simply skips that beat.
-
-```dart
-import 'dart:async';
-
-import 'package:flutter/material.dart';
-import 'package:flip_card_swiper/flip_card_swiper.dart';
-
-class AutoPlayDeck extends StatefulWidget {
-  const AutoPlayDeck({super.key, required this.cards});
-
-  final List<String> cards;
-
-  @override
-  State<AutoPlayDeck> createState() => _AutoPlayDeckState();
-}
-
-class _AutoPlayDeckState extends State<AutoPlayDeck> {
-  final FlipCardSwiperController _controller = FlipCardSwiperController();
-  late final Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _controller.flipToNext());
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FlipCardSwiper<String>(
-      controller: _controller,
-      cardData: widget.cards,
-      cardBuilder: (context, index, visibleIndex) => Card(
+    return FlipCardSwiper<Color>(
+      cardData: cards,
+      onCardChange: (index) => debugPrint('Now showing card $index'),
+      cardBorderRadius: BorderRadius.circular(16),
+      cardEdgeColorBuilder: (index) => Color.lerp(cards[index], Colors.black, 0.35)!,
+      cardBuilder: (context, index, visibleIndex) => Container(
         key: ValueKey(index),
-        child: SizedBox(width: 300, height: 200, child: Center(child: Text(widget.cards[index]))),
+        width: 300,
+        height: 200,
+        decoration: BoxDecoration(
+          color: cards[index],
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     );
   }
 }
 ```
 
-`isAttached`, `isUserTouching` and `isAnimating` report the swiper's state if you want to pause or reset your own timer. A controller drives one swiper at a time and needs no `dispose`.
+Give the swiper some room: a card rises above the stack as it flips. If your cards are taller than about 220 px, raise `maxDragDistance` to at least their height so that they clear the stack.
+
+### Flip from code
+
+```dart
+final controller = FlipCardSwiperController();
+
+FlipCardSwiper<Item>(controller: controller, cardData: items, cardBuilder: buildCard);
+
+controller.flipToNext();
+controller.flipToPrevious();
+controller.jumpTo(3); // no animation
+controller.currentIndex; // null while no swiper uses the controller
+```
+
+The flips return `false` and do nothing while a finger is on the stack or an animation is running, so a timer can auto-play the stack without ever fighting the user:
+
+```dart
+class _AutoPlayDeckState extends State<AutoPlayDeck> {
+  final controller = FlipCardSwiperController();
+  late final Timer timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 5), (_) => controller.flipToNext());
+  }
+
+  @override
+  void dispose() {
+    timer.cancel(); // The controller itself needs no dispose.
+    super.dispose();
+  }
+
+  // ...
+}
+```
+
+### Change the cards
+
+Pass a new list and the stack restarts at its first card. To load more cards while the user swipes, set `keepTopCardOnDataChange: true`: the current card stays on top, keeps its state, and a running flip is not interrupted. Items are compared with `==`.
+
+### Options
+
+| Option | Default | |
+| --- | --- | --- |
+| `animationDuration` | 600 ms | A whole flip. |
+| `completionPhaseScale` | `1` | Stretches the part after the finger lets go. |
+| `maxDragDistance` | `220` | Finger travel of a whole flip, and how high the card rises. |
+| `thresholdValue` | `0.3` | Progress past which letting go finishes the flip. |
+| `enableSwipeBack` | `false` | Swipe down for the previous card. |
+| `dragDownLimit` | `-40` | How far the stack can be pulled down when `enableSwipeBack` is off. |
+| `enableGestures` | `true` | Turn off to flip only from code, keyboard and screen readers. |
+| `enableHaptics` | `true` | |
+| `initialIndex` | `0` | The card that starts on top. |
+| `perspectiveDepth` | `0.002` | `0.001` is subtle, `0.004` dramatic. Taller cards need less. |
+| `flipShading` | `0.12` | Strength of the light and shade. `0` turns it off. |
+| `cardEdgeThickness` | `6` | Thickness of a card. `0` for paper-thin. |
+| `cardEdgeColorBuilder` | white | The color of each card's side. |
+| `cardBorderRadius` | none | Your cards' corner radius, so the side follows it. |
+| `secondCard…`, `thirdCard…` | | Offset and scale of the cards underneath. |
+| `semanticsLabel`, `semanticsHint`, `semanticsValueBuilder` | English | What screen readers say. |
+
+See the [API reference](https://pub.dev/documentation/flip_card_swiper/latest/) for the rest.
 
 ## Example and tests
 
-The [example](example/lib/main.dart) app has six styles (basic, credit cards, tap-to-reveal flash cards, travel, profiles, minimal news) with a card counter driven by `onCardChange`.
+The [example](example/lib) app has six styles and a playground where every setting has a slider.
 
 ```bash
 flutter test                                   # package tests
 cd example && flutter test integration_test -d <simulator-id>   # e2e on a device or simulator
 ```
 
-The e2e suite drives every example (slow drags, flings, flicks, cancels, pull-down, rapid swipes, wrap-around, keyboard, screen reader) and prints `METRIC` lines with latency and frame timings.
+The e2e suite drives every example (slow drags, flings, flicks, cancels, pull-down, swipe back, rapid swipes, wrap-around, keyboard, screen reader) and prints `METRIC` lines with latency and frame timings.
 
 ## Changelog
 
@@ -230,6 +195,6 @@ SOFTWARE.
 
 ## Bugs or Requests
 
-- [Report a bug](https://github.com/LiquidatorCoder/flip_card_swiper/issues/new?template=bug_report.md).
-- [Request a feature](https://github.com/LiquidatorCoder/flip_card_swiper/issues/new?template=feature_request.md).
+- [Report a bug](https://github.com/LiquidatorCoder/flip_card_swiper/issues/new).
+- [Request a feature](https://github.com/LiquidatorCoder/flip_card_swiper/issues/new).
 - Pull requests are welcome.
