@@ -21,6 +21,7 @@ class CardLayer extends StatelessWidget {
     required this.edgeColor,
     required this.borderRadius,
     required this.shading,
+    required this.shadow,
     required this.isTop,
     required this.isHidden,
     required this.child,
@@ -34,6 +35,9 @@ class CardLayer extends StatelessWidget {
 
   /// Strength of the light on a tilted card, 0–1.
   final double shading;
+
+  /// How much (0–1) another card shades this one.
+  final double shadow;
 
   /// Only the top card can be read, focused or tapped.
   final bool isTop;
@@ -57,9 +61,9 @@ class CardLayer extends StatelessWidget {
     // Lit from above: the face catches light as it tips up, and falls into shade as its
     // other side comes over.
     final double facing = math.sin(pose.tilt);
-    final Color shade = facing <= 0.0
-        ? const Color(0xFFFFFFFF).withValues(alpha: -facing * shading * 0.4)
-        : const Color(0xFF000000).withValues(alpha: facing * shading);
+    final Color shade = facing < 0.0
+        ? const Color(0xFFFFFFFF).withValues(alpha: -facing * shading * 0.3)
+        : const Color(0xFF000000).withValues(alpha: math.min(1.0, math.max(facing, shadow) * shading));
 
     return Offstage(
       offstage: isHidden,
@@ -126,13 +130,21 @@ class CardEdgePainter extends CustomPainter {
     if (wall != null) canvas.drawPath(wall, Paint()..color = color);
   }
 
-  /// The visible part of the side wall, or null when the card is seen face-on.
+  /// The visible part of the side wall, or null when there is none: the card is seen
+  /// face-on, or it is so tall that its near edge swings past the camera.
   Path? visibleWall(Size size) {
     final List<Offset> outline = _outline(size);
     final int n = outline.length;
     final Offset center = size.center(Offset.zero);
-    final List<Offset> near = <Offset>[for (final Offset p in outline) _project(p, -thickness / 2) + center];
-    final List<Offset> far = <Offset>[for (final Offset p in outline) _project(p, thickness / 2) + center];
+    final List<Offset> near = <Offset>[];
+    final List<Offset> far = <Offset>[];
+    for (final Offset p in outline) {
+      final Offset? a = _project(p, -thickness / 2);
+      final Offset? b = _project(p, thickness / 2);
+      if (a == null || b == null) return null;
+      near.add(a + center);
+      far.add(b + center);
+    }
 
     // The outline runs clockwise, so a wall segment faces the viewer when the quad
     // near next → near → far → far next is clockwise on screen too.
@@ -169,9 +181,11 @@ class CardEdgePainter extends CustomPainter {
 
   static double _cross(Offset a, Offset b) => a.dx * b.dy - a.dy * b.dx;
 
-  Offset _project(Offset p, double z) {
+  /// Null for a point at or behind the camera, which has no place on the screen.
+  Offset? _project(Offset p, double z) {
     final List<double> m = transform.storage;
     final double w = m[3] * p.dx + m[7] * p.dy + m[11] * z + m[15];
+    if (w < 0.1) return null;
     return Offset(
       (m[0] * p.dx + m[4] * p.dy + m[8] * z + m[12]) / w,
       (m[1] * p.dx + m[5] * p.dy + m[9] * z + m[13]) / w,

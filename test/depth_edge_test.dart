@@ -66,4 +66,8 @@ void main() {
     // The corner arcs are part of the wall, so it reaches further up than a square one.
     expect(rounded.getBounds().height, greaterThan(square.height));
   });
+
+  test('a card too tall for the perspective draws no edge rather than a huge one', () {
+    expect(_painter(-1.5).visibleWall(const Size(300, 1100)), isNull);
+  });
 }

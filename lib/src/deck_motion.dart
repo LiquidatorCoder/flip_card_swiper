@@ -64,8 +64,9 @@ class DeckMotion {
   final double thirdScaleStart;
   final double thirdScaleEnd;
 
-  /// Height of the arc the card travels, as a fraction of [travel], and where it peaks.
-  static const double _arcHeight = 0.55;
+  /// Height of the arc the card travels, as a fraction of [travel] (so it is level with
+  /// the finger at the midpoint), and where it peaks.
+  static const double _arcHeight = 0.5;
   static const double _arcPeak = 0.44;
 
   bool get _isPair => cardCount == 2;
@@ -110,23 +111,23 @@ class DeckMotion {
 
   /// The card [depth] places behind the flipping one (1 or 2), moving up one place.
   CardPose behind(int depth, double t) {
-    final bool second = depth == 1;
-    final double start = second ? secondOffsetStart : thirdOffsetStart;
-    final double end = second ? secondOffsetEnd : thirdOffsetEnd;
-    final double scaleStart = second ? secondScaleStart : thirdScaleStart;
-    final double scaleEnd = second ? secondScaleEnd : thirdScaleEnd;
-    // The deck dips by the height of the stack while the card passes over it.
-    final double dipped = start - _backOffset;
-    if (t < 0.5) {
-      return CardPose(dy: _lerp(start, dipped, _smooth(t * 2)), scale: scaleStart);
-    }
-    final double p = _smooth(t * 2 - 1);
-    return CardPose(dy: _lerp(dipped, end, p), scale: _lerp(scaleStart, scaleEnd, p));
+    final double p = _smooth(t);
+    return depth == 1
+        ? CardPose(dy: _lerp(secondOffsetStart, secondOffsetEnd, p), scale: _lerp(secondScaleStart, secondScaleEnd, p))
+        : CardPose(dy: _lerp(thirdOffsetStart, thirdOffsetEnd, p), scale: _lerp(thirdScaleStart, thirdScaleEnd, p));
   }
 
-  /// The card that becomes the third one: hidden behind the deck until the midpoint,
-  /// then slides out to the back slot.
-  CardPose incoming(double t) => CardPose(dy: thirdOffsetStart * _smooth((t - 0.5) / 0.5), scale: thirdScaleStart);
+  /// The card that becomes the third one: exactly behind the current third card at the
+  /// midpoint, when it is first painted, then sliding out to the back slot.
+  CardPose incoming(double t) {
+    final CardPose hidden = behind(2, 0.5);
+    final double p = _smooth((t - 0.5) / 0.5);
+    return CardPose(dy: _lerp(hidden.dy, thirdOffsetStart, p), scale: _lerp(hidden.scale, thirdScaleStart, p));
+  }
+
+  /// How strongly (0–1) the flipping card shades the one below it: at once as it lifts
+  /// off, then less and less as it moves away.
+  static double contactShadow(double t) => _smooth(t / 0.12) * (1.0 - _smooth((t - 0.12) / 0.38));
 }
 
 /// Moves from [from] to [to] in exactly [seconds], starting at [velocity] (units per

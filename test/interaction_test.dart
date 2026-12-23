@@ -139,6 +139,57 @@ void main() {
       expect(changes, <int>[1]);
     });
 
+    testWidgets('disabling gestures during a drag never finishes the flip inside the build', (tester) async {
+      late StateSetter setOuter;
+      bool gestures = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                setOuter = setState;
+                return FlipCardSwiper<int>(
+                  cardData: const <int>[0, 1, 2, 3],
+                  enableGestures: gestures,
+                  onCardChange: (index) => setOuter(() => changes.add(index)),
+                  cardBuilder: card,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      final TestGesture g = await dragBy(tester, -90); // past the threshold
+      setOuter(() => gestures = false);
+      await tester.pumpAndSettle();
+      await g.up();
+      expect(tester.takeException(), isNull);
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('a cancelled drag never passes the midpoint on its way back', (tester) async {
+      await tester.pumpWidget(
+        app(
+          FlipCardSwiper<int>(
+            cardData: const <int>[0, 1, 2, 3],
+            thresholdValue: 1,
+            onCardChange: changes.add,
+            cardBuilder: card,
+          ),
+        ),
+      );
+      final TestGesture g = await tester.startGesture(tester.getCenter(_swiper));
+      for (int i = 1; i <= 16; i++) {
+        await g.moveBy(const Offset(0, -6.7), timeStamp: Duration(milliseconds: 10 * i)); // 670 px/s, up to 107 px
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(changes, isEmpty);
+      await g.up(timeStamp: const Duration(milliseconds: 160));
+      await tester.pumpAndSettle();
+      expect(changes, isEmpty);
+    });
+
     testWidgets('one jump of the finger past the end still animates the second half', (tester) async {
       await tester.pumpWidget(app(swiper()));
       await tester.drag(_swiper, const Offset(0, -400));
@@ -262,7 +313,7 @@ void main() {
           ),
         ),
       );
-      final Finder field = find.byKey(const ValueKey<int>(0)).last;
+      final Finder field = find.byKey(const ValueKey<int>(0));
       await tester.tap(field);
       await tester.pump();
       final EditableText editable = tester.widget(find.descendant(of: field, matching: find.byType(EditableText)));
@@ -287,15 +338,39 @@ void main() {
       expect(controller.currentIndex, 4);
     });
 
-    testWidgets('replacing items inside the same list instance restarts the stack', (tester) async {
+    testWidgets('editing an item inside the same list instance keeps the position', (tester) async {
       final List<int> data = <int>[0, 1, 2, 3];
       await tester.pumpWidget(app(swiper(data: data)));
       controller.flipToNext();
       await tester.pumpAndSettle();
-      expect(controller.currentIndex, 1);
-      data.setAll(0, <int>[10, 11, 12, 13]);
+      data[1] = 100;
       await tester.pumpWidget(app(swiper(data: data)));
+      expect(controller.currentIndex, 1);
+      // A later change to another list is still compared with the edited items.
+      await tester.pumpWidget(app(swiper(data: List<int>.of(data))));
+      expect(controller.currentIndex, 1);
+      await tester.pumpWidget(app(swiper(data: const <int>[0, 1, 2, 3])));
       expect(controller.currentIndex, 0);
+    });
+
+    testWidgets('keepTopCardOnDataChange keeps the State of a card whose index changes', (tester) async {
+      Widget build(List<int> data) => app(
+        swiper(
+          keepTop: true,
+          data: data,
+          builder: (context, index, visibleIndex) => Material(
+            child: SizedBox(width: 300, height: 200, child: TextField(key: ValueKey<int>(data[index]))),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(const <int>[1, 2, 3]));
+      await tester.enterText(find.byKey(const ValueKey<int>(1)), 'hello');
+      await tester.pumpWidget(build(const <int>[0, 1, 2, 3]));
+      expect(controller.currentIndex, 1);
+      expect(find.text('hello'), findsOneWidget);
+      await tester.pumpWidget(build(const <int>[1, 2, 3]));
+      expect(controller.currentIndex, 0);
+      expect(find.text('hello'), findsOneWidget);
     });
 
     testWidgets('keepTopCardOnDataChange: appending mid-flip lets the flip finish', (tester) async {

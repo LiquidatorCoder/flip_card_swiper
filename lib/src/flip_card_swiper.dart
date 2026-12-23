@@ -70,7 +70,7 @@ class FlipCardSwiper<T> extends StatefulWidget {
     this.rotationStartFraction = 0.28,
     this.earlyLiftBoost = 0.1,
     this.perspectiveDepth = 0.002,
-    this.flipShading = 0.2,
+    this.flipShading = 0.12,
     this.cardEdgeThickness = 6.0,
     this.cardEdgeColorBuilder,
     this.cardBorderRadius,
@@ -89,15 +89,19 @@ class FlipCardSwiper<T> extends StatefulWidget {
   /// The data behind the cards, in stack order. May be empty.
   ///
   /// When it changes, the stack restarts at the first card and [onCardChange] is not
-  /// called; see [keepTopCardOnDataChange] to stay on the current card instead. Changes
-  /// made to the same list instance are noticed the next time the parent rebuilds.
+  /// called; see [keepTopCardOnDataChange] to stay on the current card instead.
+  ///
+  /// Changes made to the same list instance are noticed the next time the parent
+  /// rebuilds. If its length is the same, the items are taken to have been edited and the
+  /// stack stays where it is.
   final List<T> cardData;
 
   /// Builds the card for `cardData[index]`.
   ///
   /// `visibleIndex` is its place in the visible stack: 0 for the top card, then 1 and 2.
   /// One more card is built ahead of time, hidden behind the third, so that it is ready
-  /// (images loaded, layout done) before a flip reveals it; it is also passed 2.
+  /// (images loaded, layout done) before a flip reveals it; it is also passed 2. A card
+  /// that is leaving the visible stack is passed 0 until it is gone.
   ///
   /// A card keeps its `State` for as long as it stays in the stack.
   final Widget Function(BuildContext context, int index, int visibleIndex) cardBuilder;
@@ -130,6 +134,9 @@ class FlipCardSwiper<T> extends StatefulWidget {
   final Duration downDragDuration;
 
   /// Finger travel, in logical pixels, of a whole flip. Half of it reaches the midpoint.
+  ///
+  /// The card rises with the finger, so this also decides how high it goes. Make it at
+  /// least the height of your cards, so that they clear the stack before tucking behind it.
   final double maxDragDistance;
 
   /// How far (in logical pixels, zero or negative) the stack can be pulled down.
@@ -219,7 +226,8 @@ class FlipCardSwiper<T> extends StatefulWidget {
   final double perspectiveDepth;
 
   /// Strength (0–1) of the light on the card as it tilts: it catches some light on the
-  /// way up and falls into shade on the way over. `0` turns it off.
+  /// way up, falls into shade on the way over, and shades the card below as it lifts off.
+  /// `0` turns it off.
   final double flipShading;
 
   /// Thickness of a card in logical pixels. Its side becomes visible as it tilts.
@@ -235,6 +243,11 @@ class FlipCardSwiper<T> extends StatefulWidget {
 
   @override
   State<FlipCardSwiper<T>> createState() => _FlipCardSwiperState<T>();
+}
+
+/// Its own type, so that it never equals a `ValueKey` on one of the app's cards.
+class _LayerKey extends ValueKey<int> {
+  const _LayerKey(super.value);
 }
 
 /// What currently decides the progress of the flip.
@@ -281,6 +294,10 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
 
   /// A copy of [FlipCardSwiper.cardData], to notice changes to the same list instance.
   late List<T> _data;
+
+  /// Added to a card's index to get the key of its layer, so that cards keep their State
+  /// when their index changes (see [FlipCardSwiper.keepTopCardOnDataChange]).
+  int _keyOffset = 0;
 
   int get _count => _data.length;
 
@@ -333,8 +350,13 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
       oldWidget.controller?._detach(this);
       widget.controller?._attach(this);
     }
-    if (!listEquals(widget.cardData, _data)) _onDataChanged();
-    if (!widget.enableGestures && _phase == _Phase.drag) _release(0.0);
+    if (!listEquals(widget.cardData, _data)) {
+      final bool editedInPlace = identical(widget.cardData, oldWidget.cardData) && widget.cardData.length == _count;
+      editedInPlace ? _data = List<T>.of(widget.cardData) : _onDataChanged();
+    }
+    // Never finish the flip here: that calls onCardChange, which may not happen during
+    // a build.
+    if (!widget.enableGestures && _phase == _Phase.drag) _cancelDrag(0.0);
   }
 
   @override
@@ -356,12 +378,13 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
     final int? kept = widget.keepTopCardOnDataChange && old.isNotEmpty && _canFlip ? _indexInNewData(old) : null;
     if (kept == null) {
       _phase = _Phase.rest;
-      _base = _top = 0;
+      _base = _top = _keyOffset = 0;
       _progress.value = 0.0;
       _pull.value = 0.0;
       return;
     }
     // Everything is relative to the top card, so a drag or a flip can just carry on.
+    _keyOffset += _top - kept;
     _base = _top == _base ? kept : _wrap(kept - 1);
     _top = _dragTop = kept;
   }
@@ -440,7 +463,9 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
         _spring,
         _progress.value,
         target,
-        velocity.clamp(-8.0, 8.0),
+        // Only speed towards the target counts: the other way, the spring would carry the
+        // card past the midpoint and back.
+        target == 0.0 ? velocity.clamp(-8.0, 0.0) : velocity.clamp(0.0, 8.0),
         // Stop once within half a pixel, rather than ticking identical frames.
         tolerance: Tolerance(distance: 0.5 / widget.maxDragDistance, velocity: 20.0 / widget.maxDragDistance),
       ),
@@ -546,10 +571,14 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
         moved > 0.0 && speed > -_flingVelocity && (moved >= widget.thresholdValue || speed >= _flingVelocity);
     if (commit) {
       _commit(upwardVelocity: upwardVelocity);
-      return;
+    } else {
+      _cancelDrag(upwardVelocity);
     }
+  }
+
+  void _cancelDrag(double upwardVelocity) {
     // When nothing moved this ends at once; the stack may still be pulled down.
-    _cancelTowards(forward ? 0.0 : 1.0, upwardVelocity / widget.maxDragDistance);
+    _cancelTowards(_base == _dragTop ? 0.0 : 1.0, upwardVelocity / widget.maxDragDistance);
     if (_pull.value == 0.0) return;
     if (_reduceMotion || widget.downDragDuration <= Duration.zero) {
       _pull.value = 0.0;
@@ -714,7 +743,7 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
 
         Widget layer(int i, CardPose pose, {bool isHidden = false}) => CardLayer(
           // Keyed by card, so its element moves with it when the order changes.
-          key: ValueKey<int>(indices[i]),
+          key: _LayerKey(indices[i] + _keyOffset),
           // The cards underneath follow a pull-down less and less.
           pose: pose.shifted(_pull.value * math.pow(0.4, i)),
           perspective: widget.perspectiveDepth,
@@ -722,6 +751,7 @@ class _FlipCardSwiperState<T> extends State<FlipCardSwiper<T>> with TickerProvid
           edgeColor: edgeColors[i],
           borderRadius: widget.cardBorderRadius ?? BorderRadius.zero,
           shading: widget.flipShading,
+          shadow: i == 1 ? DeckMotion.contactShadow(t) : 0.0,
           isTop: i == (turned ? 1 : 0),
           isHidden: isHidden,
           child: cards[i],

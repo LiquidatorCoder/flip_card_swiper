@@ -10,10 +10,12 @@ part of 'flip_card_swiper.dart';
 /// final timer = Timer.periodic(const Duration(seconds: 5), (_) => controller.flipToNext());
 /// ```
 ///
-/// A controller drives one swiper at a time: the one that most recently started using
-/// it. It holds no resources, so it needs no `dispose`.
+/// A controller drives one swiper at a time: of those using it, the one that was added
+/// last. It holds no resources, so it needs no `dispose`.
 class FlipCardSwiperController {
-  _FlipCardSwiperState<dynamic>? _state;
+  final List<_FlipCardSwiperState<dynamic>> _states = <_FlipCardSwiperState<dynamic>>[];
+
+  _FlipCardSwiperState<dynamic>? get _state => _states.isEmpty ? null : _states.last;
 
   /// Whether a [FlipCardSwiper] is currently using this controller.
   bool get isAttached => _state != null;
@@ -62,11 +64,8 @@ class FlipCardSwiperController {
     return true;
   }
 
-  void _attach(_FlipCardSwiperState<dynamic> state) => _state = state;
+  // A swiper that replaces another one attaches before the old one detaches.
+  void _attach(_FlipCardSwiperState<dynamic> state) => _states.add(state);
 
-  // Only the current owner may detach: when a swiper is replaced by another one with
-  // the same controller, the new one attaches before the old one is disposed.
-  void _detach(_FlipCardSwiperState<dynamic> state) {
-    if (identical(_state, state)) _state = null;
-  }
+  void _detach(_FlipCardSwiperState<dynamic> state) => _states.remove(state);
 }

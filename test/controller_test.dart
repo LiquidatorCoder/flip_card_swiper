@@ -232,4 +232,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(changes, <int>[1, 3, 0]);
   });
+
+  testWidgets('a controller returns to the first swiper when a second one goes away', (tester) async {
+    final controller = FlipCardSwiperController();
+    final GlobalKey<NavigatorState> navigator = GlobalKey<NavigatorState>();
+    Widget deck(int count) => FlipCardSwiper<int>(
+      controller: controller,
+      cardData: List<int>.generate(count, (i) => i),
+      cardBuilder: (context, index, visibleIndex) => const SizedBox(width: 300, height: 200),
+    );
+    await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: deck(3)));
+    controller.jumpTo(2);
+    navigator.currentState!.push<void>(MaterialPageRoute<void>(builder: (_) => deck(5)));
+    await tester.pumpAndSettle();
+    expect(controller.currentIndex, 0);
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(controller.isAttached, isTrue);
+    expect(controller.currentIndex, 2);
+  });
 }
