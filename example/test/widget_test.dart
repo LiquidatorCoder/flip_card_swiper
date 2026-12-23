@@ -7,7 +7,7 @@ const List<String> _titles = [
   'Basic',
   'Credit Cards',
   'Flash Cards',
-  'Travel Destinations',
+  'Travel',
   'Profile Cards',
   'Minimal News',
   'Playground',
@@ -47,9 +47,12 @@ void main() {
 
   testWidgets('the playground auto-plays until it is closed', (tester) async {
     await tester.pumpWidget(const MyApp());
+    await tester.scrollUntilVisible(find.text('Playground'), 100);
     await tester.tap(find.text('Playground'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Auto-play'), 100, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('Auto-play'));
+    await tester.pump();
     await tester.tap(find.text('Auto-play'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 2));

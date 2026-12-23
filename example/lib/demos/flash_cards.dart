@@ -48,7 +48,7 @@ class FlashCardsDemo extends StatelessWidget {
     return DemoPage(
       title: 'Flash Cards',
       cardCount: _questions.length,
-      background: const Color(0xFFE9ECF2),
+      background: const Color(0xFFE3E7EF),
       brightness: Brightness.light,
       builder: (controller, onCardChange) => FlipCardSwiper<_Question>(
         controller: controller,
@@ -58,7 +58,7 @@ class FlashCardsDemo extends StatelessWidget {
         perspectiveDepth: 0.003,
         cardEdgeThickness: 3,
         cardBorderRadius: BorderRadius.circular(18),
-        cardEdgeColorBuilder: (_) => const Color(0xFFC9CED8),
+        cardEdgeColorBuilder: (_) => const Color(0xFFB4BBC8),
         cardBuilder: (context, index, visibleIndex) => _FlashCard(key: ValueKey(index), question: _questions[index]),
       ),
     );
@@ -93,7 +93,7 @@ class _FlashCardState extends State<_FlashCard> {
           decoration: BoxDecoration(
             color: _revealed ? q.color : Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _revealed ? q.color : const Color(0xFFD9DDE5)),
+            border: Border.all(color: _revealed ? q.color : const Color(0xFFC3C9D4)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

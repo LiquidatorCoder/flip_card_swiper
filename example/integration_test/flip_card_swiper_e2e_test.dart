@@ -21,7 +21,7 @@ const List<({String title, int count})> _examples = [
   (title: 'Basic', count: 10),
   (title: 'Credit Cards', count: 4),
   (title: 'Flash Cards', count: 5),
-  (title: 'Travel Destinations', count: 5),
+  (title: 'Travel', count: 5),
   (title: 'Profile Cards', count: 5),
   (title: 'Minimal News', count: 5),
   (title: 'Playground', count: 5),

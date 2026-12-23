@@ -23,6 +23,7 @@ class NewsDemo extends StatelessWidget {
     return DemoPage(
       title: 'Minimal News',
       cardCount: _stories.length,
+      background: colors.surfaceContainerHigh,
       builder: (controller, onCardChange) => FlipCardSwiper<_Story>(
         controller: controller,
         cardData: _stories,

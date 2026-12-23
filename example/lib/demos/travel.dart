@@ -6,7 +6,7 @@ import '../demo_page.dart';
 /// Sky from top to horizon, the sun, and three ridges from far to near.
 typedef _Place = ({String city, String country, List<Color> sky, Color sun, Offset sunAt, List<Color> ridges});
 
-/// A slow flip with strong perspective and a thick edge.
+/// Tall cards with a slow flip and a thick edge.
 class TravelDemo extends StatelessWidget {
   const TravelDemo({super.key});
 
@@ -56,21 +56,22 @@ class TravelDemo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DemoPage(
-      title: 'Travel Destinations',
+      title: 'Travel',
       cardCount: _places.length,
-      background: const Color(0xFF15161A),
+      background: const Color(0xFF101116),
       brightness: Brightness.dark,
       builder: (controller, onCardChange) => FlipCardSwiper<_Place>(
         controller: controller,
         cardData: _places,
         onCardChange: onCardChange,
         animationDuration: const Duration(milliseconds: 850),
-        maxDragDistance: 260,
-        perspectiveDepth: 0.003,
-        flipShading: 0.35,
-        cardEdgeThickness: 12,
+        maxDragDistance: 350, // Lifts a card this tall clear of the deck.
+        earlyLiftBoost: 0.15,
+        perspectiveDepth: 0.0014, // The taller the card, the stronger this looks.
+        flipShading: 0.22,
+        cardEdgeThickness: 9,
         cardBorderRadius: BorderRadius.circular(24),
-        cardEdgeColorBuilder: (_) => const Color(0xFFF3EFE6),
+        cardEdgeColorBuilder: (index) => Color.lerp(_places[index].ridges.last, Colors.white, 0.18)!,
         cardBuilder: (context, index, visibleIndex) => _PlaceCard(key: ValueKey(index), place: _places[index]),
       ),
     );
@@ -89,8 +90,8 @@ class _PlaceCard extends StatelessWidget {
       child: CustomPaint(
         painter: _LandscapePainter(place),
         child: SizedBox(
-          width: 320,
-          height: 230,
+          width: 268,
+          height: 340,
           child: Padding(
             padding: const EdgeInsets.all(22),
             child: Column(
@@ -101,13 +102,13 @@ class _PlaceCard extends StatelessWidget {
                   place.city,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 28,
+                    fontSize: 32,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
                     height: 1.1,
                   ),
                 ),
-                Text(place.country, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                Text(place.country, style: const TextStyle(color: Colors.white, fontSize: 16)),
               ],
             ),
           ),
@@ -142,7 +143,7 @@ class _LandscapePainter extends CustomPainter {
           stops: const [0, 0.65],
         ).createShader(rect),
     );
-    canvas.drawCircle(place.sunAt.scale(size.width, size.height), size.height * 0.11, Paint()..color = place.sun);
+    canvas.drawCircle(place.sunAt.scale(size.width, size.height), size.width * 0.13, Paint()..color = place.sun);
 
     for (int r = 0; r < _heights.length; r++) {
       final List<double> h = _heights[r];

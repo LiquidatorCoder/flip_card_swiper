@@ -36,30 +36,43 @@ class ExamplesHome extends StatelessWidget {
   const ExamplesHome({super.key});
 
   static const List<_Example> _examples = [
-    _Example('Basic', 'Defaults, live data', [Color(0xFF3D5AFE), Color(0xFFFF5470), Color(0xFFFFB020)], BasicDemo()),
-    _Example('Credit Cards', 'Rounded edge', [
-      Color(0xFF23262F),
-      Color(0xFF7A5CFF),
+    _Example('Basic', 'Defaults, live data', Icons.layers_rounded, [
+      Color(0xFF3D5AFE),
+      Color(0xFFFF5470),
+      Color(0xFF00A884),
+    ], BasicDemo()),
+    _Example('Credit Cards', 'Rounded edge', Icons.contactless_outlined, [
+      Color(0xFF3A3F4F),
+      Color(0xFF7550F5),
       Color(0xFF0FA37F),
     ], CreditCardsDemo()),
-    _Example('Flash Cards', 'Tap to reveal', [
-      Color(0xFF1B7F4B),
-      Color(0xFF1F5FBF),
-      Color(0xFF7B3FB5),
+    _Example('Flash Cards', 'Tap to reveal', Icons.lightbulb_outline_rounded, [
+      Color(0xFFFFFFFF),
+      Color(0xFFCBD3E1),
+      Color(0xFFABB6C9),
     ], FlashCardsDemo()),
-    _Example('Travel Destinations', 'Deep perspective', [
-      Color(0xFFE4572E),
-      Color(0xFF2D7DD2),
-      Color(0xFF2E294E),
+    _Example('Travel', 'Tall and thick', Icons.landscape_rounded, [
+      Color(0xFFF26B4E),
+      Color(0xFF7CC6F5),
+      Color(0xFF6FA66F),
     ], TravelDemo()),
-    _Example('Profile Cards', 'Swipe back', [Color(0xFF6A4CFF), Color(0xFF00897B), Color(0xFFD9480F)], ProfilesDemo()),
-    _Example('Minimal News', 'Flat and fast', [Color(0xFF5F6368), Color(0xFF9AA0A6), Color(0xFFC4C7CC)], NewsDemo()),
-    _Example('Playground', 'Every setting', [
-      Color(0xFF00B8A9),
-      Color(0xFFF6416C),
-      Color(0xFFFFDE7D),
-    ], PlaygroundDemo()),
+    _Example('Profile Cards', 'Swipe back', Icons.person_rounded, [
+      Color(0xFF6A4CFF),
+      Color(0xFF00897B),
+      Color(0xFFD9480F),
+    ], ProfilesDemo()),
+    _Example('Minimal News', 'Flat and fast', Icons.article_outlined, [
+      Color(0xFFFFFFFF),
+      Color(0xFFD2D2D6),
+      Color(0xFFB2B2B8),
+    ], NewsDemo()),
   ];
+
+  static const _Example _playground = _Example('Playground', 'Every setting, on a live deck', Icons.tune_rounded, [
+    Color(0xFF00A396),
+    Color(0xFFE93B66),
+    Color(0xFFEAA400),
+  ], PlaygroundDemo());
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +92,7 @@ class ExamplesHome extends StatelessWidget {
               ),
             ),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.paddingOf(context).bottom),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               sliver: SliverGrid.builder(
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 240,
@@ -92,6 +105,10 @@ class ExamplesHome extends StatelessWidget {
                 itemBuilder: (context, i) => _ExampleTile(example: _examples[i]),
               ),
             ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.paddingOf(context).bottom),
+              sliver: const SliverToBoxAdapter(child: _ExampleTile(example: _playground, wide: true)),
+            ),
           ],
         ),
       ),
@@ -100,10 +117,11 @@ class ExamplesHome extends StatelessWidget {
 }
 
 class _Example {
-  const _Example(this.title, this.subtitle, this.colors, this.page);
+  const _Example(this.title, this.subtitle, this.icon, this.colors, this.page);
 
   final String title;
   final String subtitle;
+  final IconData icon;
 
   /// Top, second and third card of the tile's picture.
   final List<Color> colors;
@@ -111,13 +129,34 @@ class _Example {
 }
 
 class _ExampleTile extends StatelessWidget {
-  const _ExampleTile({required this.example});
+  const _ExampleTile({required this.example, this.wide = false});
 
   final _Example example;
+
+  /// Lays the picture out beside the text instead of above it.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final Widget picture = _DeckPicture(colors: example.colors, icon: example.icon);
+    final Widget text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          example.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        Text(
+          example.subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
     return Material(
       color: theme.colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(20),
@@ -126,25 +165,22 @@ class _ExampleTile extends StatelessWidget {
         onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => example.page)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _DeckPicture(colors: example.colors)),
-              const SizedBox(height: 12),
-              Text(
-                example.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                example.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
-          ),
+          child: wide
+              ? Row(
+                  children: [
+                    SizedBox(width: 96, height: 72, child: picture),
+                    const SizedBox(width: 16),
+                    Expanded(child: text),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: picture),
+                    const SizedBox(height: 12),
+                    text,
+                  ],
+                ),
         ),
       ),
     );
@@ -153,30 +189,33 @@ class _ExampleTile extends StatelessWidget {
 
 /// A small still of a deck at rest.
 class _DeckPicture extends StatelessWidget {
-  const _DeckPicture({required this.colors});
+  const _DeckPicture({required this.colors, required this.icon});
 
   final List<Color> colors;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: AspectRatio(
-        aspectRatio: 1.5,
-        child: Stack(
-          children: [
-            for (int i = 2; i >= 0; i--)
-              Positioned.fill(
-                top: 12.0 - 6 * i,
-                bottom: 6.0 * i,
-                left: 5.0 * i,
-                right: 5.0 * i,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: colors[i], borderRadius: BorderRadius.circular(8)),
-                ),
+    final Color outline = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12);
+    final Color ink = colors.first.computeLuminance() > 0.5 ? const Color(0xFF3D4452) : Colors.white;
+    return Stack(
+      children: [
+        for (int i = 2; i >= 0; i--)
+          Positioned.fill(
+            top: 12.0 - 6 * i,
+            bottom: 6.0 * i,
+            left: 6.0 * i,
+            right: 6.0 * i,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors[i],
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: outline),
               ),
-          ],
-        ),
-      ),
+              child: i == 0 ? Icon(icon, color: ink, size: 26) : null,
+            ),
+          ),
+      ],
     );
   }
 }

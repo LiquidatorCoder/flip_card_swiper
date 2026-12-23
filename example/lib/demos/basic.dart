@@ -36,7 +36,7 @@ class _BasicDemoState extends State<BasicDemo> {
         IconButton(
           key: const Key('remove-card'),
           tooltip: 'Remove last card',
-          icon: const Icon(Icons.remove_rounded),
+          icon: const Icon(Icons.playlist_remove_rounded),
           onPressed: _cards.isEmpty ? null : () => setState(() => _cards = _cards.sublist(0, _cards.length - 1)),
         ),
         IconButton(
@@ -50,6 +50,7 @@ class _BasicDemoState extends State<BasicDemo> {
         controller: controller,
         cardData: _cards,
         onCardChange: onCardChange,
+        cardBorderRadius: BorderRadius.circular(16),
         cardEdgeColorBuilder: (index) => edgeOf(_cards[index]),
         cardBuilder: (context, index, visibleIndex) => Container(
           key: ValueKey(index),
@@ -57,7 +58,7 @@ class _BasicDemoState extends State<BasicDemo> {
           height: 200,
           padding: const EdgeInsets.all(22),
           alignment: Alignment.bottomLeft,
-          color: _cards[index],
+          decoration: BoxDecoration(color: _cards[index], borderRadius: BorderRadius.circular(16)),
           child: Text(
             'Card ${index + 1}',
             style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),

@@ -60,6 +60,8 @@ class _DemoPageState extends State<DemoPage> {
               dynamicSchemeVariant: DynamicSchemeVariant.neutral,
             ),
           );
+    final Widget deck = widget.builder(_controller, (index) => setState(() => _index = index));
+    final Widget controls = _Controls(controller: _controller, index: _index, count: widget.cardCount);
     return Theme(
       data: theme,
       child: Scaffold(
@@ -72,16 +74,17 @@ class _DemoPageState extends State<DemoPage> {
           actions: widget.actions,
         ),
         body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Center(child: widget.builder(_controller, (index) => setState(() => _index = index))),
-              ),
-              _Controls(controller: _controller, index: _index, count: widget.cardCount),
-              if (widget.settings != null) Expanded(flex: 2, child: widget.settings!) else const SizedBox(height: 24),
-            ],
-          ),
+          child: widget.settings == null
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [deck, const SizedBox(height: 40), controls]),
+                )
+              : Column(
+                  children: [
+                    Expanded(child: Center(child: deck)),
+                    controls,
+                    Expanded(child: widget.settings!),
+                  ],
+                ),
         ),
       ),
     );
@@ -137,7 +140,7 @@ class _Controls extends StatelessWidget {
                           width: i == index ? 18 : 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: i == index ? colors.onSurface : colors.outlineVariant,
+                            color: i == index ? colors.onSurface : colors.outline,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),

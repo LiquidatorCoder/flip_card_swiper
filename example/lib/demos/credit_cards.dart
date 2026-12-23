@@ -22,7 +22,7 @@ class CreditCardsDemo extends StatelessWidget {
     return DemoPage(
       title: 'Credit Cards',
       cardCount: _accounts.length,
-      background: const Color(0xFF0E0F13),
+      background: const Color(0xFF101116),
       brightness: Brightness.dark,
       builder: (controller, onCardChange) => FlipCardSwiper<_Account>(
         controller: controller,
