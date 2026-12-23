@@ -1,70 +1,73 @@
 import 'package:flip_card_swiper/flip_card_swiper.dart';
+import 'package:flip_card_swiper/src/card_layer.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const Color _edge = Color(0xFF123456);
+const Size _card = Size(300, 200);
 
-Future<void> _pump(WidgetTester tester) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: Center(
+Matrix4 _tilted(double tilt) => Matrix4.identity()
+  ..setEntry(3, 2, 0.002)
+  ..rotateX(tilt);
+
+CardEdgePainter _painter(double tilt, {BorderRadius radius = BorderRadius.zero}) =>
+    CardEdgePainter(transform: _tilted(tilt), thickness: 10, color: Colors.black, borderRadius: radius);
+
+/// The painters that draw something in the current frame.
+Iterable<CardEdgePainter> _visible(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter is CardEdgePainter))
+    .map((w) => w.painter! as CardEdgePainter)
+    .where((p) => p.thickness > 0 && p.visibleWall(_card) != null);
+
+void main() {
+  testWidgets('the edge shows only while the card is tilted', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
           child: FlipCardSwiper<int>(
-            cardData: List<int>.generate(4, (i) => i),
-            cardEdgeThickness: 6,
-            cardEdgeColorBuilder: (_) => _edge,
-            cardBuilder: (context, index, visibleIndex) => SizedBox(
-              width: 300,
-              height: 200,
-              child: ColoredBox(color: Colors.blue, child: Text('card $index')),
-            ),
+            cardData: const <int>[0, 1, 2, 3],
+            cardEdgeColorBuilder: (index) => Colors.primaries[index],
+            // Rounded cards can have an edge too.
+            cardBorderRadius: BorderRadius.circular(16),
+            cardBuilder: (context, index, visibleIndex) => SizedBox.fromSize(size: _card, child: Text('card $index')),
           ),
         ),
       ),
-    ),
-  );
-}
-
-Finder _edgeStrips() => find.byWidgetPredicate((w) => w is ColoredBox && w.color == _edge);
-
-void main() {
-  testWidgets('depth edges show only while the card is tilted', (tester) async {
-    await _pump(tester);
-    expect(_edgeStrips(), findsNothing);
+    );
+    expect(_visible(tester), isEmpty);
 
     final TestGesture g = await tester.startGesture(tester.getCenter(find.byType(FlipCardSwiper<int>)));
     await g.moveBy(const Offset(0, -60));
     await tester.pump();
-    expect(_edgeStrips(), findsOneWidget);
+    expect(_visible(tester).single.color, Colors.primaries[0]);
 
     await g.up();
     await tester.pumpAndSettle();
-    expect(_edgeStrips(), findsNothing);
+    expect(_visible(tester), isEmpty);
   });
 
-  // A strip folded 90° has zero height on its own; it only has area when drawn under the
-  // perspective that tilts the card. A composited transform (one whose subtree holds a
-  // repaint boundary, like each card) records the strip in a separate picture without that
-  // perspective, so the engine culls it and the edge never appears on screen.
-  testWidgets('depth edges are painted under the tilt, not inside a composited layer', (tester) async {
-    await _pump(tester);
-    final TestGesture g = await tester.startGesture(tester.getCenter(find.byType(FlipCardSwiper<int>)));
-    await g.moveBy(const Offset(0, -60));
-    await tester.pump();
+  test('an edge-on card is as thick as asked', () {
+    final Rect wall = _painter(-1.5707963).visibleWall(_card)!.getBounds();
+    // Slightly more than 10 px: this side of the card is nearer than its center.
+    expect(wall.height, inInclusiveRange(10, 13));
+    expect(wall.center.dy, moreOrLessEquals(_card.height / 2, epsilon: 0.5));
+  });
 
-    final RenderObject strip = tester.renderObject(_edgeStrips());
-    final List<RenderTransform> transforms = <RenderTransform>[];
-    for (RenderObject? node = strip.parent; node != null && node is! RenderRepaintBoundary; node = node.parent) {
-      if (node is RenderTransform) transforms.add(node);
-    }
-    // The strip's own fold plus the card's tilt.
-    expect(transforms.length, greaterThanOrEqualTo(2));
-    for (final RenderTransform t in transforms) {
-      expect(t.needsCompositing, isFalse, reason: 'a composited transform drops the perspective the edge needs');
-    }
+  test('the edge is on the near side, on whichever way the card tilts', () {
+    expect(_painter(-0.8).visibleWall(_card)!.getBounds().center.dy, greaterThan(_card.height / 2 + 40));
+    expect(_painter(0.8).visibleWall(_card)!.getBounds().center.dy, lessThan(_card.height / 2 - 40));
+    expect(_painter(0).visibleWall(_card), isNull);
+  });
 
-    await g.up();
-    await tester.pumpAndSettle();
+  test('the edge follows rounded corners instead of poking out of them', () {
+    final Rect square = _painter(-0.8).visibleWall(_card)!.getBounds();
+    final Path rounded = _painter(-0.8, radius: BorderRadius.circular(40)).visibleWall(_card)!;
+    expect(rounded.contains(square.bottomLeft + const Offset(4, -3)), isFalse);
+    expect(rounded.contains(square.bottomCenter + const Offset(0, -3)), isTrue);
+    // The corner arcs are part of the wall, so it reaches further up than a square one.
+    expect(rounded.getBounds().height, greaterThan(square.height));
+  });
+
+  test('a card too tall for the perspective draws no edge rather than a huge one', () {
+    expect(_painter(-1.5).visibleWall(const Size(300, 1100)), isNull);
   });
 }

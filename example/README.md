@@ -1,16 +1,20 @@
-# example
+# flip_card_swiper example
 
-A new Flutter project.
+Six styles of card stack and a playground where every setting has a slider.
 
-## Getting Started
+| Demo | Shows |
+| --- | --- |
+| [Basic](lib/demos/basic.dart) | The defaults, and cards removed and restored at runtime |
+| [Credit Cards](lib/demos/credit_cards.dart) | `cardBorderRadius` with a physical edge |
+| [Flash Cards](lib/demos/flash_cards.dart) | Stateful cards that handle taps |
+| [Travel](lib/demos/travel.dart) | Tall cards, a thick edge and a slow flip |
+| [Profile Cards](lib/demos/profiles.dart) | `enableSwipeBack` |
+| [Minimal News](lib/demos/news.dart) | A flat, fast flip |
+| [Playground](lib/demos/playground.dart) | Live settings, and auto-play with a controller |
 
-This project is a starting point for a Flutter application.
+[demo_page.dart](lib/demo_page.dart) shows how to drive a stack with previous / next buttons.
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter run
+flutter test integration_test -d <device-id>   # end-to-end tests
+```

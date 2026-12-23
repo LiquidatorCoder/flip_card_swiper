@@ -36,6 +36,7 @@ void main() {
     expect(data.label, isNot(contains('card 2')));
     expect(data.value, '1 of 5');
     expect(data.increasedValue, '2 of 5');
+    expect(data.decreasedValue, '5 of 5');
     handle.dispose();
   });
 
@@ -52,6 +53,28 @@ void main() {
     tester.semantics.performAction(find.semantics.byValue('2 of 5'), SemanticsAction.scrollUp);
     await tester.pumpAndSettle();
     expect(changes, <int>[1, 2]);
+
+    tester.semantics.decrease(find.semantics.byValue('3 of 5'));
+    await tester.pumpAndSettle();
+    expect(changes, <int>[1, 2, 1]);
+    handle.dispose();
+  });
+
+  testWidgets('the position can be translated', (tester) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlipCardSwiper<int>(
+          cardData: const <int>[0, 1, 2],
+          semanticsLabel: 'Karten',
+          semanticsHint: 'Nach oben wischen',
+          semanticsValueBuilder: (position, total) => '$position von $total',
+          cardBuilder: (context, index, visibleIndex) => const SizedBox(width: 200, height: 120),
+        ),
+      ),
+    );
+    final SemanticsData data = stackNode(tester).getSemanticsData();
+    expect(<String>[data.label, data.hint, data.value], <String>['Karten', 'Nach oben wischen', '1 von 3']);
     handle.dispose();
   });
 
@@ -62,6 +85,7 @@ void main() {
     final SemanticsData data = stackNode(tester).getSemanticsData();
     expect(data.hasAction(SemanticsAction.increase), isFalse);
     expect(data.hasAction(SemanticsAction.scrollUp), isFalse);
+    expect(data.hint, isEmpty);
     handle.dispose();
   });
 }

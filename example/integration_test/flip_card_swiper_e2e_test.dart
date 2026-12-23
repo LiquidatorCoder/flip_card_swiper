@@ -21,9 +21,10 @@ const List<({String title, int count})> _examples = [
   (title: 'Basic', count: 10),
   (title: 'Credit Cards', count: 4),
   (title: 'Flash Cards', count: 5),
-  (title: 'Travel Destinations', count: 5),
+  (title: 'Travel', count: 5),
   (title: 'Profile Cards', count: 5),
   (title: 'Minimal News', count: 5),
+  (title: 'Playground', count: 5),
 ];
 
 void main() {
@@ -33,7 +34,7 @@ void main() {
   testWidgets('Flash Cards: tap reveals the answer, and a cancelled drag keeps it revealed', (tester) async {
     await tester.pumpWidget(const MyApp());
     await _settle(tester);
-    await tester.tap(find.text('Flash Cards'));
+    await _open(tester, 'Flash Cards');
     await _settle(tester);
     final Offset center = tester.getCenter(find.byWidgetPredicate((w) => w is FlipCardSwiper));
 
@@ -55,7 +56,7 @@ void main() {
   testWidgets('Basic: removing cards down to none and restoring never crashes', (tester) async {
     await tester.pumpWidget(const MyApp());
     await _settle(tester);
-    await tester.tap(find.text('Basic'));
+    await _open(tester, 'Basic');
     await _settle(tester);
     final Finder swiper = find.byWidgetPredicate((w) => w is FlipCardSwiper);
     final Offset center = tester.getCenter(swiper);
@@ -96,7 +97,7 @@ void main() {
         await _settle(tester);
 
         final Stopwatch open = Stopwatch()..start();
-        await tester.tap(find.text(example.title));
+        await _open(tester, example.title);
         await _settle(tester);
         open.stop();
         _metric(example.title, 'open_page_ms', open.elapsedMilliseconds);
@@ -132,11 +133,16 @@ void main() {
         _metric(example.title, 'cancel_release_to_settled_ms', settle);
         expect(_counter(tester), afterFlick, reason: 'small slow drag must not flip');
 
-        // 5. Downward drag: rubber-bands back, no flip.
+        // 5. Downward drag: brings the previous card back, or rubber-bands without a flip.
+        final bool swipeBack = tester.widget<FlipCardSwiper>(swiper).enableSwipeBack;
         released = await _drag(tester, center, const Offset(0, 120), const Duration(milliseconds: 400));
         settle = await _settle(tester);
         _metric(example.title, 'down_drag_release_to_settled_ms', settle);
-        expect(_counter(tester), afterFlick, reason: 'down drag must not flip');
+        expect(_counter(tester), swipeBack ? afterFlick - 1 : afterFlick, reason: 'down drag');
+        if (swipeBack) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+          await _settle(tester);
+        }
 
         // 6. Horizontal drag is ignored.
         await _drag(tester, center, const Offset(-150, 0), const Duration(milliseconds: 200));
@@ -175,7 +181,7 @@ void main() {
       testWidgets('frame cost of back-to-back flips', (tester) async {
         await tester.pumpWidget(const MyApp());
         await _settle(tester);
-        await tester.tap(find.text(example.title));
+        await _open(tester, example.title);
         await _settle(tester);
         await tester.tapAt(tester.getCenter(find.byWidgetPredicate((w) => w is FlipCardSwiper)));
         await _settle(tester);
@@ -200,7 +206,7 @@ void main() {
         final SemanticsHandle semantics = tester.ensureSemantics();
         await tester.pumpWidget(const MyApp());
         await _settle(tester);
-        await tester.tap(find.text(example.title));
+        await _open(tester, example.title);
         await _settle(tester);
 
         // Arrow-up flips once the swiper has focus (tap it first, like a user would).
@@ -217,10 +223,20 @@ void main() {
         tester.semantics.increase(find.semantics.byValue('2 of ${example.count}'));
         await _settle(tester);
         expect(_counter(tester), 3, reason: 'the semantics increase action should flip');
+        tester.semantics.decrease(find.semantics.byValue('3 of ${example.count}'));
+        await _settle(tester);
+        expect(_counter(tester), 2, reason: 'the semantics decrease action should flip back');
         semantics.dispose();
       });
     });
   }
+}
+
+Future<void> _open(WidgetTester tester, String title) async {
+  await tester.scrollUntilVisible(find.text(title), 100);
+  await tester.ensureVisible(find.text(title));
+  await tester.pump();
+  await tester.tap(find.text(title));
 }
 
 String _counterText(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('card-counter'))).data!;

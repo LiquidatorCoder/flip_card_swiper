@@ -45,12 +45,13 @@ void main() {
         ),
       ),
     );
-    expect(mounts, <int, int>{0: 1, 1: 1, 2: 1});
+    // The three visible cards, and the next one built ahead of time.
+    expect(mounts, <int, int>{0: 1, 1: 1, 2: 1, 3: 1});
 
     await _flick(tester);
 
-    // Card 3 is newly visible; cards 0-2 must not have been rebuilt from scratch.
-    expect(mounts, <int, int>{0: 1, 1: 1, 2: 1, 3: 1});
+    // Card 4 is the new one waiting; cards 0-3 must not have been rebuilt from scratch.
+    expect(mounts, <int, int>{0: 1, 1: 1, 2: 1, 3: 1, 4: 1});
   });
 
   for (final int count in <int>[2, 3]) {
@@ -123,5 +124,32 @@ void main() {
     await tester.pump();
 
     expect(find.text('card 0 (revealed)'), findsOneWidget);
+  });
+
+  testWidgets('no new card is built while a flip runs', (tester) async {
+    final Map<int, int> mounts = <int, int>{};
+    final FlipCardSwiperController controller = FlipCardSwiperController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: FlipCardSwiper<int>(
+            controller: controller,
+            cardData: const <int>[0, 1, 2, 3, 4, 5],
+            cardBuilder: (context, index, visibleIndex) =>
+                _Probe(key: ValueKey<int>(index), index: index, mounts: mounts),
+          ),
+        ),
+      ),
+    );
+    final int before = mounts.length;
+
+    controller.flipToNext();
+    await tester.pump();
+    for (int ms = 0; ms < 580; ms += 20) {
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(mounts, hasLength(before), reason: 'a card was first built $ms ms into the flip');
+    }
+    await tester.pumpAndSettle();
+    expect(mounts, hasLength(before + 1));
   });
 }
