@@ -25,16 +25,20 @@ void main() {
 
   testWidgets('the next card waits under the tucking card, so the flip ends without a pop', (tester) async {
     await pump(tester, 5);
-    expect(_layerOrder(tester), <int>[2, 1, 0]);
+    // Card 3 is ready behind the deck, but not painted yet.
+    expect(_layerOrder(tester), <int>[3, 2, 1, 0]);
+    expect(find.text('card 3'), findsNothing);
 
     await tester.drag(find.byType(FlipCardSwiper<int>), const Offset(0, -150));
     await tester.pump(const Duration(milliseconds: 100)); // second half, after the swap
 
     // Popped card 0 at the bottom, incoming card 3 above it, then 2 and the new top 1.
     expect(_layerOrder(tester), <int>[0, 3, 2, 1]);
+    expect(find.text('card 3'), findsOneWidget);
 
     await tester.pumpAndSettle();
-    expect(_layerOrder(tester), <int>[3, 2, 1]);
+    expect(_layerOrder(tester), <int>[4, 3, 2, 1]);
+    expect(find.text('card 0', skipOffstage: false), findsNothing);
   });
 
   testWidgets('a three-card deck tucks the popped card into the third slot directly', (tester) async {

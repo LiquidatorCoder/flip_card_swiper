@@ -1,4 +1,4 @@
 /// A customizable, swipeable card widget with smooth flip animations and haptic support.
-library flip_card_swiper;
+library;
 
-export 'src/card_swiper_widget.dart';
+export 'src/flip_card_swiper.dart' show FlipCardSwiper, FlipCardSwiperController;

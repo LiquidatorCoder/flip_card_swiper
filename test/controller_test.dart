@@ -84,7 +84,10 @@ void main() {
     expect(controller.isAttached, isFalse);
     expect(controller.isUserTouching, isFalse);
     expect(controller.isAnimating, isFalse);
+    expect(controller.currentIndex, isNull);
     expect(controller.flipToNext(), isFalse);
+    expect(controller.flipToPrevious(), isFalse);
+    expect(controller.jumpTo(0), isFalse);
   });
 
   testWidgets('the controller detaches when the swiper is disposed', (tester) async {
@@ -133,5 +136,100 @@ void main() {
     await tester.pumpAndSettle();
     expect(changes, <int>[1, 2]);
     timer.cancel();
+  });
+
+  testWidgets('a swiper replaced by another one with the same controller hands it over', (tester) async {
+    final controller = FlipCardSwiperController();
+    await tester.pumpWidget(KeyedSubtree(key: const ValueKey<int>(1), child: swiper(controller)));
+    await tester.pumpWidget(KeyedSubtree(key: const ValueKey<int>(2), child: swiper(controller)));
+
+    expect(tester.takeException(), isNull);
+    expect(controller.isAttached, isTrue);
+    expect(controller.flipToNext(), isTrue);
+    await tester.pumpAndSettle();
+    expect(changes, <int>[1]);
+  });
+
+  testWidgets('flipToPrevious brings the last card back, wrapping around', (tester) async {
+    final controller = FlipCardSwiperController();
+    await tester.pumpWidget(swiper(controller));
+
+    controller.flipToNext();
+    await tester.pumpAndSettle();
+    expect(controller.flipToPrevious(), isTrue);
+    await tester.pumpAndSettle();
+    expect(controller.currentIndex, 0);
+    controller.flipToPrevious();
+    await tester.pumpAndSettle();
+
+    expect(changes, <int>[1, 0, 4]);
+    expect(controller.currentIndex, 4);
+  });
+
+  testWidgets('jumpTo changes the card at once and stops a running flip', (tester) async {
+    final controller = FlipCardSwiperController();
+    await tester.pumpWidget(swiper(controller));
+
+    controller.flipToNext();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.jumpTo(3), isTrue);
+    expect(controller.isAnimating, isFalse);
+    await tester.pump();
+    expect(controller.currentIndex, 3);
+    expect(changes, <int>[3]);
+
+    expect(controller.jumpTo(3), isTrue);
+    expect(controller.jumpTo(5), isFalse);
+    expect(controller.jumpTo(-1), isFalse);
+    expect(changes, <int>[3]);
+  });
+
+  testWidgets('flips work repeatedly with reduced motion', (tester) async {
+    final controller = FlipCardSwiperController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: FlipCardSwiper<int>(
+            controller: controller,
+            cardData: const <int>[0, 1, 2],
+            onCardChange: changes.add,
+            cardBuilder: (context, index, visibleIndex) => SizedBox(width: 300, height: 200, child: Text('$index')),
+          ),
+        ),
+      ),
+    );
+
+    expect(controller.flipToNext(), isTrue);
+    expect(controller.isAnimating, isFalse);
+    expect(controller.flipToNext(), isTrue);
+    expect(controller.flipToPrevious(), isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    expect(changes, <int>[1, 2, 1]);
+  });
+
+  testWidgets('calling the controller from onCardChange is safe', (tester) async {
+    final controller = FlipCardSwiperController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlipCardSwiper<int>(
+          controller: controller,
+          cardData: const <int>[0, 1, 2, 3],
+          onCardChange: (index) {
+            changes.add(index);
+            if (index == 1) controller.jumpTo(3);
+          },
+          cardBuilder: (context, index, visibleIndex) => SizedBox(width: 300, height: 200, child: Text('$index')),
+        ),
+      ),
+    );
+    controller.flipToNext();
+    await tester.pumpAndSettle();
+    expect(changes, <int>[1, 3]);
+    expect(controller.currentIndex, 3);
+    expect(controller.flipToNext(), isTrue);
+    await tester.pumpAndSettle();
+    expect(changes, <int>[1, 3, 0]);
   });
 }
