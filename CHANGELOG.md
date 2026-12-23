@@ -1,6 +1,43 @@
-## Unreleased
+## 2.3.0
 
-- **Feature:** `FlipCardSwiperController` flips the stack from code (e.g. auto-play on a timer). Pass it as the new `controller` parameter and call `flipToNext()`; it uses the keyboard flip's animation and calls `onCardChange`. It skips the flip, returning `false`, while a pointer is down on the stack, while a flip or spring-back runs, or when only one card is left. `isAttached`, `isUserTouching` and `isAnimating` expose the swiper's state.
+**New**
+
+- `FlipCardSwiperController` flips the stack from code: `flipToNext()`, `flipToPrevious()`, `jumpTo(index)`, and `currentIndex`, `isAttached`, `isAnimating` and `isUserTouching` to read its state. Thanks to [@tamilnambi](https://github.com/tamilnambi) for the controller (#12).
+- `enableSwipeBack`: swipe down to bring the previous card back.
+- `keepTopCardOnDataChange`: stay on the current card when cards are added or removed, without interrupting a flip. Made for loading more cards while the user swipes.
+- `initialIndex`, `enableGestures`, `flipShading` and `semanticsValueBuilder` (to translate "2 of 5").
+- `cardBorderRadius` now does what it says: the 3D edge follows rounded corners. It can be combined with `cardEdgeThickness`, which used to fail an assertion.
+
+**A better flip**
+
+- The card no longer jumps at the midpoint (about 35 px in a single frame for a 200 px card), and it is truly edge-on when it moves behind the stack.
+- The far side of the card is drawn upright instead of upside down and mirrored, together with its shadow.
+- Decks of two and three cards end their flip without a pop, like larger ones already did.
+- Every movement now eases in and out: no corner at the top of the arc, and the cards underneath move straight to their new place instead of dipping first.
+- The card continues at the speed of the finger when it is let go, and a very fast swipe still shows the second half of the flip.
+- The card catches light as it tips up, falls into shade on the way over, and shades the card below it. Set `flipShading: 0` for the old look.
+
+**Fixed**
+
+- Catching a card while it sprang back and then pulling down left it stuck half flipped.
+- Changing `cardData` during a drag yanked the new stack down by up to `dragDownLimit`.
+- A swipe that started while the stack rebounded from a pull was dropped, and could make the card jump.
+- A downward fling now cancels a flip that is already past `thresholdValue`.
+- Touching a card that contains a focused text field no longer closes the keyboard, and arrow keys typed into it no longer flip the stack.
+- Cards underneath can no longer be tapped or focused with Tab.
+- A stack that cannot flip (one card, or `enableGestures: false`) leaves vertical drags to the scroll view around it, and is no longer announced as swipeable.
+- Drags follow the finger when the stack is scaled or a second finger touches down.
+- Custom `secondCard…` and `thirdCard…` offsets and scales land where they should.
+
+**Performance**
+
+- The next card is built and laid out before the flip that reveals it, not in the middle of it. This means that one more card than before is alive, and `cardBuilder` is called for it with `visibleIndex` 2.
+- pub.dev: no more dependency on the deprecated `package:flutter/material.dart`.
+
+**Good to know when upgrading**
+
+- With the stack focused, the down arrow key now flips back, as do the decrease and scroll-down actions of screen readers.
+- `topCardOffsetStart`, `topCardOffsetEnd`, `topCardScaleStart` and `topCardScaleEnd` never had an effect since 2.1.0 and are deprecated.
 
 ## 2.2.0
 

@@ -1,7 +1,8 @@
 name: flip_card_swiper
-description: A customizable, swipeable card widget with smooth flip animations and haptic support.
-version: 2.2.0
+description: A swipeable card stack with a realistic 3D flip. Swipe back, controller, auto-play, haptics, keyboard and screen reader support.
+version: 2.3.0
 repository: https://github.com/LiquidatorCoder/flip_card_swiper
+issue_tracker: https://github.com/LiquidatorCoder/flip_card_swiper/issues
 topics: [animation, card, swipe, transform, flip]
 
 environment:
@@ -15,14 +16,14 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
 
 screenshots:
-  - description: 3D edge flip effect.
+  - description: Tall cards with a thick 3D edge.
     path: screenshots/3d.webp
-  - description: Credit card style flip.
+  - description: Credit cards with rounded corners and a 3D edge.
     path: screenshots/credit.webp
-  - description: Minimal style flip.
+  - description: Flat news cards with a fast flip.
     path: screenshots/minimal.webp
 
 flutter:
